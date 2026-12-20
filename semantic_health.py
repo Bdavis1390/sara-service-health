@@ -11,6 +11,7 @@ Worldshepherd-specific infrastructure.
 
 from dataclasses import dataclass
 from enum import Enum
+from math import isfinite
 from typing import Optional, Tuple
 
 
@@ -59,10 +60,14 @@ def assess(sample: HealthSample) -> HealthAssessment:
     mode even while the process and middleware remain alive.
     """
 
-    if sample.telemetry_max_age_seconds < 0:
-        raise ValueError("telemetry_max_age_seconds must be non-negative")
-    if sample.telemetry_age_seconds is not None and sample.telemetry_age_seconds < 0:
-        raise ValueError("telemetry_age_seconds must be non-negative")
+    if (
+        not isfinite(sample.telemetry_max_age_seconds) or sample.telemetry_max_age_seconds < 0
+    ):
+        raise ValueError("telemetry_max_age_seconds must be finite and non-negative")
+    if sample.telemetry_age_seconds is not None and (
+        not isfinite(sample.telemetry_age_seconds) or sample.telemetry_age_seconds < 0
+    ):
+        raise ValueError("telemetry_age_seconds must be finite and non-negative")
     if sample.operational_entities is not None and sample.operational_entities < 0:
         raise ValueError("operational_entities must be non-negative")
     if sample.expected_min_entities is not None and sample.expected_min_entities < 0:

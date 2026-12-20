@@ -7,6 +7,17 @@ from semantic_health import HealthSample, HealthState, assess
 
 
 class SemanticHealthTests(unittest.TestCase):
+    def test_nonfinite_telemetry_inputs_are_rejected(self):
+        for value in (float("nan"), float("inf"), float("-inf")):
+            for age, limit in ((value, 5.0), (1.0, value)):
+                with self.subTest(age=age, limit=limit):
+                    with self.assertRaises(ValueError):
+                        assess(HealthSample(True, True, age, limit))
+
+    def test_exact_age_limit_is_inclusive(self):
+        self.assertTrue(assess(HealthSample(True, True, 5.0, 5.0)).service_ready)
+        self.assertFalse(assess(HealthSample(True, True, 5.01, 5.0)).service_ready)
+
     def test_healthy_requires_process_endpoint_freshness_and_capacity(self):
         result = assess(
             HealthSample(
