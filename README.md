@@ -1,5 +1,7 @@
 # Sara Service Health
 
+[Try the beta examples and share feedback](BETA.md)
+
 A small, dependency-free Python utility for distinguishing a running process
 from a service ready to do useful work. It classifies observations supplied by
 the caller; it does not contact endpoints, inspect hosts, or collect telemetry.
