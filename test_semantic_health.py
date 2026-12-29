@@ -128,6 +128,34 @@ class SemanticHealthTests(unittest.TestCase):
                 )
             )
 
+    def test_operational_entity_count_must_be_a_non_negative_integer(self):
+        for count in (-1, 1.5, True, "1"):
+            with self.subTest(count=count):
+                with self.assertRaises(ValueError):
+                    assess(
+                        HealthSample(
+                            True,
+                            True,
+                            1.0,
+                            5.0,
+                            operational_entities=count,
+                        )
+                    )
+
+    def test_expected_min_entity_count_must_be_a_non_negative_integer(self):
+        for count in (-1, 1.5, True, "1"):
+            with self.subTest(count=count):
+                with self.assertRaises(ValueError):
+                    assess(
+                        HealthSample(
+                            True,
+                            True,
+                            1.0,
+                            5.0,
+                            expected_min_entities=count,
+                        )
+                    )
+
 
 if __name__ == "__main__":
     unittest.main()
