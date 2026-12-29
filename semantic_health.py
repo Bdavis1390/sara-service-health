@@ -72,9 +72,11 @@ def assess(sample: HealthSample) -> HealthAssessment:
         ("operational_entities", sample.operational_entities),
         ("expected_min_entities", sample.expected_min_entities),
     ):
-        if count is not None and (
-            isinstance(count, bool) or not isinstance(count, int) or count < 0
-        ):
+        if count is None:
+            continue
+        # Some telemetry producers encode whole counts as floats.
+        whole = isinstance(count, int) or (isinstance(count, float) and count.is_integer())
+        if isinstance(count, bool) or not whole or count < 0:
             raise ValueError(f"{name} must be a non-negative integer")
 
     if not sample.process_alive:
