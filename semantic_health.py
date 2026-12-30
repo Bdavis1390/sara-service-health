@@ -68,10 +68,16 @@ def assess(sample: HealthSample) -> HealthAssessment:
         not isfinite(sample.telemetry_age_seconds) or sample.telemetry_age_seconds < 0
     ):
         raise ValueError("telemetry_age_seconds must be finite and non-negative")
-    if sample.operational_entities is not None and sample.operational_entities < 0:
-        raise ValueError("operational_entities must be non-negative")
-    if sample.expected_min_entities is not None and sample.expected_min_entities < 0:
-        raise ValueError("expected_min_entities must be non-negative")
+    for name, count in (
+        ("operational_entities", sample.operational_entities),
+        ("expected_min_entities", sample.expected_min_entities),
+    ):
+        if count is None:
+            continue
+        # Some telemetry producers encode whole counts as floats.
+        whole = isinstance(count, int) or (isinstance(count, float) and count.is_integer())
+        if isinstance(count, bool) or not whole or count < 0:
+            raise ValueError(f"{name} must be a non-negative integer")
 
     if not sample.process_alive:
         return HealthAssessment(
