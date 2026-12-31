@@ -52,14 +52,18 @@ class HealthAssessment:
     service_ready: bool
 
 
-def assess(sample: HealthSample) -> HealthAssessment:
+def assess(sample: HealthSample, *, require_capacity_observation: bool = False) -> HealthAssessment:
     """Evaluate a health sample with deterministic precedence.
 
     Precedence is UNAVAILABLE > STALE > DEGRADED > HEALTHY.  A stale service is
     called out separately because frozen telemetry is a common silent-failure
-    mode even while the process and middleware remain alive.
+    mode even while the process and middleware remain alive. When the optional
+    strict capacity policy is enabled, a configured minimum requires an
+    observed entity count, including when that minimum is zero.
     """
 
+    if type(require_capacity_observation) is not bool:
+        raise ValueError("require_capacity_observation must be a boolean")
     if (
         not isfinite(sample.telemetry_max_age_seconds) or sample.telemetry_max_age_seconds < 0
     ):
@@ -101,6 +105,13 @@ def assess(sample: HealthSample) -> HealthAssessment:
             if sample.telemetry_age_seconds is None
             else "telemetry_stale"
         )
+
+    if (
+        require_capacity_observation
+        and sample.expected_min_entities is not None
+        and sample.operational_entities is None
+    ):
+        reasons.append("operational_entity_count_missing")
 
     if (
         sample.expected_min_entities is not None

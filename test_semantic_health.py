@@ -163,5 +163,42 @@ class SemanticHealthTests(unittest.TestCase):
                     )
 
 
+    def test_missing_capacity_when_minimum_is_configured(self):
+        for minimum in (0, 1):
+            with self.subTest(minimum=minimum):
+                sample = HealthSample(True, True, 1.0, 5.0, None, minimum)
+                self.assertTrue(assess(sample).service_ready)
+                result = assess(sample, require_capacity_observation=True)
+                self.assertEqual(result.state, HealthState.DEGRADED)
+                self.assertFalse(result.service_ready)
+                self.assertIn("operational_entity_count_missing", result.reasons)
+
+    def test_strict_capacity_preserves_known_counts_and_unconfigured_minimum(self):
+        for count, minimum, ready in ((None, None, True), (0, 0, True),
+                                       (0, 1, False), (1, 1, True)):
+            with self.subTest(count=count, minimum=minimum):
+                sample = HealthSample(True, True, 5.0, 5.0, count, minimum)
+                self.assertEqual(assess(sample), assess(
+                    sample, require_capacity_observation=True))
+                self.assertEqual(assess(sample).service_ready, ready)
+
+    def test_missing_capacity_preserves_unavailable_and_stale_precedence(self):
+        result = assess(HealthSample(False, True, 1.0, 5.0, None, 1),
+                        require_capacity_observation=True)
+        self.assertEqual(result.state, HealthState.UNAVAILABLE)
+        result = assess(HealthSample(True, False, 5.01, 5.0, None, 1),
+                        require_capacity_observation=True)
+        self.assertEqual(result.state, HealthState.STALE)
+        self.assertEqual(set(result.reasons), {"endpoint_not_accepting",
+                         "telemetry_stale", "operational_entity_count_missing"})
+
+    def test_capacity_policy_requires_boolean(self):
+        for value in (None, 0, 1, "true"):
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError):
+                    assess(HealthSample(True, True, 5.0, 5.0),
+                           require_capacity_observation=value)
+
+
 if __name__ == "__main__":
     unittest.main()

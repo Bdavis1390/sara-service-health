@@ -20,8 +20,16 @@ for age in (5.0, 5.01, None, float("nan")):
 PY
 ```
 
-Expect 10 passing tests. At exactly five seconds the service is healthy and ready. At 5.01 seconds or with missing telemetry it is stale and unavailable for work. NaN raises a validation error. Which outcome would you change for your system?
+The original pinned beta had 10 passing tests. At exactly five seconds the service is healthy and ready. At 5.01 seconds or with missing telemetry it is stale and unavailable for work. NaN raises a validation error. Which outcome would you change for your system?
 
 ## Feedback
 
 Include your OS, Python version, test count, expected result, observed result, and one change that would make the tool easier to use. Please omit local paths, credentials, private datasets, and logs.
+
+## Follow-up to beta feedback
+
+The merged count validation added three tests. The candidate adds four more
+regression tests for the opt-in capacity-observation policy. Re-run the
+unittest command above (17 tests in the candidate) and compare the example
+in the README with both policy values. A missing count with a configured
+minimum should not be treated as a known zero. No live service is needed.
